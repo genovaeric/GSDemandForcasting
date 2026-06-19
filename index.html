@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GS Demand Forecasting & Supply Intelligence</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prop-types/15.8.1/prop-types.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.12.7/Recharts.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { margin:0; font-family:"Inter","Helvetica Neue",system-ui,sans-serif; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useMemo } = React;
+const { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell, ScatterChart, Scatter, ZAxis, PieChart, Pie, ComposedChart } = Recharts;
+// ---- lucide-react icon shims (dependency-free SVG) ----
+function _mkIcon(paths){ return function(props){ props=props||{}; var cls=props.className||''; var style=props.style||{}; return React.createElement('svg',{className:cls,style:style,width:'1em',height:'1em',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',dangerouslySetInnerHTML:{__html:paths}}); }; }
+const LayoutDashboard = _mkIcon('<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>');
+const ShieldCheck = _mkIcon('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>');
+const Download = _mkIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>');
+const TrendingUp = _mkIcon('<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>');
+const TrendingDown = _mkIcon('<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>');
+const Minus = _mkIcon('<path d="M5 12h14"/>');
+const Package = _mkIcon('<path d="M16.5 9.4 7.5 4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>');
+const Calendar = _mkIcon('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>');
+const Activity = _mkIcon('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>');
+const ChevronRight = _mkIcon('<path d="m9 18 6-6-6-6"/>');
+const Info = _mkIcon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>');
+const ShoppingCart = _mkIcon('<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>');
+const BarChart3 = _mkIcon('<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>');
+const AlertCircle = _mkIcon('<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>');
+const AlertTriangle = _mkIcon('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3z"/><path d="M12 9v4M12 17h.01"/>');
+const CheckCircle = _mkIcon('<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/>');
+const Upload = _mkIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v12"/>');
+const FileCheck = _mkIcon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>');
+const Search = _mkIcon('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>');
+const ArrowUpDown = _mkIcon('<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>');
+const X = _mkIcon('<path d="M18 6 6 18M6 6l12 12"/>');
+
+/* ---------------------------------------------------------------------------
+   Self-contained date helpers (no external date library; artifact-safe)
+--------------------------------------------------------------------------- */
+const dValid = (d) => d instanceof Date && !isNaN(d.getTime());
+const pad2 = (n) => String(n).padStart(2, '0');
+// ym(date) -> 'YYYY-MM'
+const ym = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+// 'YYYY-MM' -> comparable integer (year*12+month) for ordering
+const ymRank = (s) => { const [y, m] = String(s).split('-').map(Number); return y * 12 + (m - 1); };
+// format a timestamp as M/d/yyyy h:mm a  (e.g., 6/19/2026 10:34 AM)
+const fmtStamp = (d) => {
+  let h = d.getHours();
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12; if (h === 0) h = 12;
+  return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()} ${h}:${pad2(d.getMinutes())} ${ampm}`;
+};
+
+/* ============================================================================
+   GS Demand Forecasting & Supply Intelligence — single-file build
+   Faithful consolidation of the original multi-file project, with the
+   June 2026 fixes baked in. Business logic per locked rules.
+   ============================================================================ */
+
+const GS_NAVY = '#002D72';
+const GS_GOLD = '#D4AF37';
+const GS_LIGHT_NAVY = '#005EB8';
+const GS_SLATE = '#4A4A4A';
+const COLORS = [GS_NAVY, GS_GOLD, GS_LIGHT_NAVY, GS_SLATE, '#8E8E8E', '#C0C0C0'];
+
+const cn = (...a) => a.filter(Boolean).join(' ');
+
+/* ---------------------------------------------------------------------------
+   Tolerant header matching (FIX: header/whitespace variations + visible warning)
+   Normalizes a header to lowercase alphanumerics so spacing, punctuation,
+   capitalization, and stray symbols don't cause a silent miss.
+--------------------------------------------------------------------------- */
+const normalizeKey = (k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+
+// Build a lookup of normalized->original keys for a row
+const keyIndex = (row) => {
+  const idx = {};
+  Object.keys(row).forEach(k => { idx[normalizeKey(k)] = k; });
+  return idx;
+};
+
+// Find the first candidate header present in the row's key index.
+// candidates: array of normalized fragments. Returns the original key or null.
+const findKey = (idx, candidates) => {
+  // exact normalized match first
+  for (const c of candidates) {
+    if (idx[c] !== undefined) return idx[c];
+  }
+  // then contains match
+  for (const c of candidates) {
+    const hit = Object.keys(idx).find(nk => nk.includes(c));
+    if (hit) return idx[hit];
+  }
+  return null;
+};
+
+/* ---------------------------------------------------------------------------
+   Core processing
+--------------------------------------------------------------------------- */
+async function processFiles(baselineFile, propagoExportFiles, warehouseReportFile) {
+  const issues = [];
+  const logIssue = (file, type, message) => issues.push({ file, type, message });
+
+  logIssue('System', 'info', 'Starting file processing…');
+
+  const baselineBuffer = await baselineFile.arrayBuffer();
+  const baselineWorkbook = XLSX.read(baselineBuffer, { cellDates: true });
+
+  logIssue('System', 'info', `Baseline sheets found: ${baselineWorkbook.SheetNames.join(', ')}`);
+
+  // Locate Summary + Pivot sheets (fuzzy)
+  let summaryName = baselineWorkbook.SheetNames.find(n => /summary|min qty|avg monthly/i.test(n));
+  let pivotName = baselineWorkbook.SheetNames.find(n => /pivot/i.test(n));
+  // Fallbacks: first sheet = summary if nothing matched
+  if (!summaryName) summaryName = baselineWorkbook.SheetNames[0];
+  let summarySheet = baselineWorkbook.Sheets[summaryName];
+  let pivotSheet = pivotName ? baselineWorkbook.Sheets[pivotName] : null;
+
+  logIssue(baselineFile.name, 'info', `Using "${summaryName}" as Summary sheet.`);
+  if (pivotName) logIssue(baselineFile.name, 'info', `Using "${pivotName}" as Monthly Pivot sheet.`);
+  else logIssue(baselineFile.name, 'warning', 'No "Monthly Pivot" sheet found — monthly trend will use available data only.');
+
+  // Read raw (header:1 to preserve product id as string, defval to keep blanks)
+  const summaryData = XLSX.utils.sheet_to_json(summarySheet, { defval: null, raw: false });
+  const pivotData = pivotSheet ? XLSX.utils.sheet_to_json(pivotSheet, { defval: null, raw: false }) : [];
+
+  if (summaryData.length === 0) logIssue(baselineFile.name, 'error', 'Summary sheet is empty.');
+
+  // ---- Identify columns on the Summary sheet via tolerant matching ----
+  const sampleRow = summaryData[0] || {};
+  const sIdx = keyIndex(sampleRow);
+
+  const colProductId = findKey(sIdx, ['productid', 'productsku', 'sku', 'productcode']);
+  const colAvg = findKey(sIdx, [
+    'avgmonthlyusageref', 'avgmonthlyusagerefforstartof2026', 'avgmonthlyusagefor2026',
+    'avgmonthlyusage', 'refavgmonthly', 'julianavg'
+  ]);
+  const colMinQty = findKey(sIdx, ['minqtyvaluefor2026', 'minqty2026', 'minqtyvalue', 'minqty']);
+  const colMos = findKey(sIdx, ['minonhandqtyas', 'minavailableqtyas', 'mossupply', 'monthssupply']);
+  const colNote = findKey(sIdx, ['note1', 'note']);
+  const colName = findKey(sIdx, ['productname', 'description']);
+
+  const sortCols = [1, 2, 3, 4].map(i => findKey(sIdx, [`sort${i}`, `sort-${i}`, `sort ${i}`]));
+
+  // FIX: visible validation warnings when an expected column isn't found
+  if (!colProductId) logIssue(baselineFile.name, 'error', 'Could not find a Product ID column in the Summary sheet.');
+  if (!colAvg) logIssue(baselineFile.name, 'warning',
+    'Could not find the curated "Avg Monthly Usage" column. Averages will show as N/A. Check the header name/spelling.');
+  if (!colMinQty) logIssue(baselineFile.name, 'warning',
+    'Could not find a "Min Qty" column in the Summary sheet. Replenishment target will fall back to the warehouse minimum.');
+
+  // ---- Build product map from Summary ----
+  const productsMap = {};
+
+  // Parse a curated average. Returns { value:number|null }.
+  // FIX: curated value used exactly as given INCLUDING 0; blank/absent => N/A (null).
+  const parseCuratedAvg = (rawVal) => {
+    if (rawVal === null || rawVal === undefined) return null;
+    const s = String(rawVal).trim();
+    if (s === '' || /^(n\/?a|#div\/0!?|#n\/a|none|null)$/i.test(s)) return null;
+    const n = Number(s.replace(/,/g, ''));
+    if (!isFinite(n)) return null;
+    return n; // 0 is a legitimate, authoritative value
+  };
+
+  // Blank-aware sort value. FIX: blank stays blank (not 0, not '.').
+  const cleanSort = (rawVal) => {
+    if (rawVal === null || rawVal === undefined) return '';
+    const s = String(rawVal).trim();
+    if (s === '' || s === '.' || /^(null|none|n\/a)$/i.test(s)) return '';
+    return s;
+  };
+
+  summaryData.forEach(row => {
+    if (!colProductId) return;
+    const pid = String(row[colProductId] ?? '').trim();
+    if (!pid) return;
+
+    const curatedAvg = colAvg ? parseCuratedAvg(row[colAvg]) : null;
+
+    productsMap[pid] = {
+      product_id: pid,
+      product_name: colName ? (row[colName] || pid) : pid,
+      category: cleanSort(sortCols[2] ? row[sortCols[2]] : '') || 'Uncategorized', // Sort-3 often the commodity group
+      // average: null means "no curated value" => N/A everywhere
+      avg_monthly_usage: curatedAvg,
+      has_curated_avg: curatedAvg !== null,
+      min_qty_2026: colMinQty ? (Number(String(row[colMinQty] ?? '0').replace(/,/g, '')) || 0) : 0,
+      sort1: cleanSort(sortCols[0] ? row[sortCols[0]] : ''),
+      sort2: cleanSort(sortCols[1] ? row[sortCols[1]] : ''),
+      sort3: cleanSort(sortCols[2] ? row[sortCols[2]] : ''),
+      sort4: cleanSort(sortCols[3] ? row[sortCols[3]] : ''),
+      note1_baseline: colNote ? (row[colNote] ? String(row[colNote]) : '') : '',
+      monthly_data: {},
+      annual_data: {},
+      day_distribution: {},
+      total_qty: 0,
+      is_new: false,
+      is_stationery: false,
+      first_order_date: '',
+      last_order_date: '',
+      has_usage_history: false,
+    };
+  });
+
+  // ---- Monthly pivot: month columns via tolerant detection ----
+  const monthMapping = {};
+  let normalizedMonthKeys = [];
+  if (pivotData.length > 0) {
+    const pRow = pivotData[0];
+    const allKeys = Object.keys(pRow);
+    const monthKeys = allKeys.filter(k => {
+      const nk = normalizeKey(k);
+      if (/(productid|productsku|sku|name|category|stationery|sort)/.test(nk)) return false;
+      if (/^\d{4}-\d{2}$/.test(String(k))) { monthMapping[k] = String(k); return true; }
+      const d = new Date(k);
+      if (dValid(d)) {
+        const y = d.getFullYear();
+        if (y >= 2010 && y <= 2040) { monthMapping[k] = ym(d); return true; }
+      }
+      const num = Number(k);
+      if (!isNaN(num) && num > 40000 && num < 60000) {
+        try {
+          const parsed = XLSX.SSF.parse_date_code(num);
+          const d2 = new Date(parsed.y, parsed.m - 1, parsed.d);
+          if (dValid(d2)) { monthMapping[k] = ym(d2); return true; }
+        } catch (e) {}
+      }
+      return false;
+    }).sort((a, b) => monthMapping[a].localeCompare(monthMapping[b]));
+
+    normalizedMonthKeys = monthKeys.map(k => monthMapping[k]);
+
+    const pIdxSample = keyIndex(pRow);
+    const pPidKey = findKey(pIdxSample, ['productid', 'productsku', 'sku', 'productcode']);
+
+    pivotData.forEach(row => {
+      const pid = String(row[pPidKey] ?? '').trim();
+      if (productsMap[pid]) {
+        monthKeys.forEach(k => {
+          const mk = monthMapping[k];
+          const qty = Number(String(row[k] ?? '0').replace(/,/g, '')) || 0;
+          if (qty > 0) {
+            productsMap[pid].monthly_data[mk] = qty;
+            const yr = parseInt(mk.split('-')[0]);
+            productsMap[pid].annual_data[yr] = (productsMap[pid].annual_data[yr] || 0) + qty;
+            productsMap[pid].has_usage_history = true;
+          }
+        });
+      }
+    });
+  }
+  const lastBaselineMonth = normalizedMonthKeys[normalizedMonthKeys.length - 1] || null;
+  if (lastBaselineMonth) logIssue(baselineFile.name, 'info', `Last baseline month detected: ${lastBaselineMonth}`);
+
+  // ---- Stationery detection (string analysis of Sort fields + SKU) ----
+  const detectStationery = (p) => {
+    const cat = `${p.sort1} ${p.sort2} ${p.sort3} ${p.sort4} ${p.category}`.toLowerCase();
+    const sku = p.product_id.toLowerCase();
+    if (cat.includes('stationery') || cat.includes('business card') || cat.includes('letterhead') ||
+        cat.includes('envelope') || cat.includes('note card') || cat.includes('presentation')) return true;
+    if (sku.startsWith('gs-st') || sku.startsWith('st-')) return true;
+    return false;
+  };
+  Object.values(productsMap).forEach(p => { p.is_stationery = detectStationery(p); });
+
+  // ---- Propago exports (post-baseline months only; NEVER drives the average) ----
+  const detectStationeryRow = (row) => {
+    const cats = String(row.Categories || row.Category || '').toLowerCase();
+    return cats.includes('stationery') || cats.includes('business card') || cats.includes('presentation') ||
+           cats.includes('envelope') || cats.includes('ayco') || cats.includes('dg3whs') ||
+           cats.includes('note card') || cats.includes('letterhead');
+  };
+
+  const processExport = async (file) => {
+    logIssue(file.name, 'info', 'Processing Propago export…');
+    const buffer = await file.arrayBuffer();
+    const wb = XLSX.read(buffer, { cellDates: true });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const data = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: false });
+    if (data.length === 0) { logIssue(file.name, 'warning', 'Export file is empty.'); return; }
+
+    let processed = 0, skipped = 0, invalid = 0;
+    data.forEach(row => {
+      const pid = String(row.ProductSKU || row.SKU || row['Product SKU'] || '').trim();
+      if (!pid) return;
+      const isStationery = detectStationeryRow(row);
+      if (isStationery) {
+        if (pid.includes('RUSH-PROD')) return;
+        if (String(row.Categories || '').includes('Non-Core')) return;
+      }
+      let orderDate;
+      const raw = row.DateOrderPlaced;
+      if (raw instanceof Date) orderDate = raw;
+      else if (typeof raw === 'number') {
+        const parsed = XLSX.SSF.parse_date_code(raw);
+        orderDate = new Date(parsed.y, parsed.m - 1, parsed.d);
+      } else orderDate = new Date(raw);
+      if (!dValid(orderDate)) { invalid++; return; }
+
+      const om = ym(orderDate);
+      if (lastBaselineMonth) {
+        if (ymRank(om) <= ymRank(lastBaselineMonth)) { skipped++; return; }
+      }
+      const qty = Number(row.QtyOrdered || row.Quantity || row['Qty Ordered'] || 0);
+      if (qty <= 0) return;
+
+      if (!productsMap[pid]) {
+        // New product seen only in Propago — appears in demand view, no curated avg (=> N/A)
+        productsMap[pid] = {
+          product_id: pid, product_name: row.ProductName || row.Name || pid,
+          category: isStationery ? 'Stationery' : 'Uncategorized',
+          avg_monthly_usage: null, has_curated_avg: false,
+          min_qty_2026: 0, sort1: '', sort2: '', sort3: '', sort4: '',
+          note1_baseline: '', monthly_data: {}, annual_data: {}, day_distribution: {},
+          total_qty: 0, is_new: true, is_stationery: isStationery,
+          first_order_date: '', last_order_date: '', has_usage_history: false,
+        };
+      }
+      const p = productsMap[pid];
+      p.monthly_data[om] = (p.monthly_data[om] || 0) + qty;
+      p.annual_data[orderDate.getFullYear()] = (p.annual_data[orderDate.getFullYear()] || 0) + qty;
+      p.day_distribution[orderDate.getDate()] = (p.day_distribution[orderDate.getDate()] || 0) + 1;
+      p.has_usage_history = true;
+      processed++;
+    });
+    logIssue(file.name, 'info', `Processed ${processed} post-baseline records. Skipped ${skipped} already in baseline.`);
+    if (invalid > 0) logIssue(file.name, 'warning', `${invalid} records had invalid dates.`);
+  };
+  for (const f of propagoExportFiles) await processExport(f);
+
+  // ---- Warehouse report (authoritative inventory) ----
+  let warehouseLastModified;
+  if (warehouseReportFile) {
+    warehouseLastModified = warehouseReportFile.lastModified;
+    logIssue(warehouseReportFile.name, 'info', 'Processing warehouse inventory report…');
+    const buffer = await warehouseReportFile.arrayBuffer();
+    const wb = XLSX.read(buffer, { cellDates: true });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const wData = XLSX.utils.sheet_to_json(sheet, { defval: null, raw: false });
+
+    const wSample = wData[0] || {};
+    const wIdx = keyIndex(wSample);
+    const wPid = findKey(wIdx, ['productsku', 'productid', 'sku']);
+    const wActive = findKey(wIdx, ['isactive']);
+    const wOffered = findKey(wIdx, ['isoffered']);
+    const wAvail = findKey(wIdx, ['qtyavailable']);
+    const wInbound = findKey(wIdx, ['inboundqty', 'qtyinbound']);
+    const wMin = findKey(wIdx, ['qtyminimum', 'minqty']);
+    const wName = findKey(wIdx, ['productname', 'description']);
+
+    if (!wPid) logIssue(warehouseReportFile.name, 'error', 'Could not find a Product SKU/ID column in the warehouse report.');
+    if (!wAvail) logIssue(warehouseReportFile.name, 'warning', 'Could not find a "Qty Available" column in the warehouse report.');
+
+    wData.forEach(row => {
+      if (!wPid) return;
+      const pid = String(row[wPid] ?? '').trim();
+      if (!pid) return;
+      const isActive = String(row[wActive] ?? '').trim().toUpperCase() === 'Y';
+      const isOffered = String(row[wOffered] ?? '').trim().toUpperCase() === 'Y';
+      const qtyAvailable = Number(String(row[wAvail] ?? '0').replace(/,/g, '')) || 0;
+      const inboundQty = Number(String(row[wInbound] ?? '0').replace(/,/g, '')) || 0;
+      const qtyMinWh = Number(String(row[wMin] ?? '0').replace(/,/g, '')) || 0;
+
+      if (!productsMap[pid]) {
+        productsMap[pid] = {
+          product_id: pid, product_name: wName ? (row[wName] || pid) : pid,
+          category: 'Warehouse Only', avg_monthly_usage: null, has_curated_avg: false,
+          min_qty_2026: 0, sort1: '', sort2: '', sort3: '', sort4: '',
+          note1_baseline: '', monthly_data: {}, annual_data: {}, day_distribution: {},
+          total_qty: 0, is_new: true, is_stationery: false,
+          first_order_date: '', last_order_date: '', has_usage_history: false,
+        };
+        productsMap[pid].is_stationery = detectStationery(productsMap[pid]);
+      }
+      const p = productsMap[pid];
+      p.qty_available = qtyAvailable;
+      p.inbound_qty = inboundQty;
+      p.qty_minimum_warehouse = qtyMinWh;
+      p.is_active = isActive;
+      p.is_offered = isOffered;
+      p.in_warehouse = true;
+    });
+  }
+
+  // ---- Finalize per-product calculations ----
+  const allProducts = Object.values(productsMap);
+  const finalMonths = new Set(normalizedMonthKeys);
+
+  allProducts.forEach(p => {
+    const months = Object.keys(p.monthly_data).sort();
+    if (months.length > 0) {
+      p.first_order_date = months[0];
+      p.last_order_date = months[months.length - 1];
+      p.total_qty = Object.values(p.monthly_data).reduce((a, b) => a + b, 0);
+      months.forEach(m => finalMonths.add(m));
+    }
+
+    // Months of supply = Qty Available / curated avg.
+    // 0 when curated avg is 0; N/A (null) when no curated avg.  (No rounding here.)
+    if (p.has_curated_avg && p.qty_available !== undefined) {
+      p.months_of_supply = p.avg_monthly_usage > 0 ? (p.qty_available / p.avg_monthly_usage) : 0;
+    } else {
+      p.months_of_supply = null; // N/A
+    }
+
+    // Replenishment target: Min Qty 2026 if > 0 else warehouse minimum
+    const target = p.min_qty_2026 > 0 ? p.min_qty_2026 : (p.qty_minimum_warehouse || 0);
+    const unfloored = target - (p.qty_available || 0) - (p.inbound_qty || 0);
+    p.suggested_order_qty_unfloored = unfloored;
+    p.suggested_order_qty = Math.max(0, unfloored); // UI floor at 0
+  });
+
+  return {
+    products: allProducts,
+    allMonths: Array.from(finalMonths).sort(),
+    lastBaselineMonth,
+    warehouseLastModified,
+    validationIssues: issues,
+  };
+}
+
+/* ---------------------------------------------------------------------------
+   Excel export — A–N columns, fixes baked in
+--------------------------------------------------------------------------- */
+function exportToExcel(data, isStationeryTrack) {
+  const { products, allMonths, warehouseLastModified } = data;
+  const lastMonth = allMonths[allMonths.length - 1] || ym(new Date());
+  const year = lastMonth.split('-')[0];
+
+  // Only items present in the warehouse file, in the active track
+  const filtered = products.filter(p => p.is_stationery === isStationeryTrack && p.in_warehouse === true);
+
+  // Sort: Min Qty desc, Back-Up / Safety SKU at the bottom
+  const sorted = [...filtered].sort((a, b) => {
+    const aB = a.sort4 === 'Back-Up / Safety SKU';
+    const bB = b.sort4 === 'Back-Up / Safety SKU';
+    if (aB && !bB) return 1;
+    if (!aB && bB) return -1;
+    return (b.min_qty_2026 || 0) - (a.min_qty_2026 || 0);
+  });
+
+  let ts = '';
+  if (warehouseLastModified) ts = ` as of ${fmtStamp(new Date(warehouseLastModified))}`;
+
+  const header = [
+    'Product ID', 'Is Active', 'Is Offered', 'Sort-1', 'Sort-2', 'Sort-3', 'Sort-4',
+    'Avg Monthly Usage for 2026', 'Min Available Qty as # Mos', `Min Qty Value for ${year}`,
+    `Qty Available${ts}`, `Inbound Qty${ts}`, 'Suggested Order Qty', 'NOTE-1',
+  ];
+
+  const aoa = [header];
+  const textCells = []; // {r,c} cells to force to text (product IDs)
+
+  sorted.forEach((p, i) => {
+    const rowIdx = i + 1; // +1 for header
+    const minQty = p.min_qty_2026 > 0 ? p.min_qty_2026 : (p.qty_minimum_warehouse || 0);
+    const qtyAvailable = p.qty_available || 0;
+
+    // H: avg — curated value as-is including 0; N/A when none. 1 decimal when numeric.
+    const avgCell = p.has_curated_avg ? Number(p.avg_monthly_usage.toFixed(1)) : 'N/A';
+    // I: months of supply — N/A when no curated avg; never rounded up (toFixed truncates display only to 1 dp via round-half-to-even? use floor to 1dp to honor "0.5 stays 0.5")
+    let mosCell = 'N/A';
+    if (p.months_of_supply !== null && p.months_of_supply !== undefined) {
+      mosCell = Math.floor(p.months_of_supply * 10) / 10; // no rounding up
+    }
+    const unfloored = minQty - qtyAvailable - (p.inbound_qty || 0);
+
+    // NOTE-1: baseline predetermined comment passes through; add exception markers
+    let note = p.note1_baseline || '';
+    if (!p.has_curated_avg) note = (note ? note + '; ' : '') + 'No curated average — shown as N/A.';
+    if (p.is_new) note = (note ? note + '; ' : '') + 'New Product';
+
+    aoa.push([
+      p.product_id,                                   // A (forced text below)
+      p.is_active ? 'Y' : 'N',                        // B
+      p.is_offered ? 'Y' : 'N',                       // C
+      p.sort1 || '', p.sort2 || '', p.sort3 || '', p.sort4 || '', // D–G (blank stays blank)
+      avgCell,                                        // H
+      mosCell,                                        // I
+      minQty,                                         // J
+      qtyAvailable,                                   // K
+      p.inbound_qty || 0,                             // L
+      unfloored,                                      // M (unfloored, negatives allowed)
+      note,                                           // N
+    ]);
+
+    // FIX: numeric-only product IDs forced to text; leading zeros preserved
+    textCells.push({ r: rowIdx, c: 0 });
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+  // Force Product ID cells to text type so VLOOKUPs match and leading zeros persist
+  textCells.forEach(({ r, c }) => {
+    const addr = XLSX.utils.encode_cell({ r, c });
+    const cell = ws[addr];
+    if (cell) { cell.t = 's'; cell.v = String(cell.v); cell.z = '@'; }
+  });
+
+  ws['!cols'] = [
+    { wch: 23 }, { wch: 10 }, { wch: 10 }, { wch: 15 }, { wch: 15 }, { wch: 20 },
+    { wch: 19 }, { wch: 24 }, { wch: 24 }, { wch: 18 }, { wch: 30 }, { wch: 30 },
+    { wch: 18 }, { wch: 59 },
+  ];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, `Avg Monthly Usage — ${lastMonth}`);
+  XLSX.writeFile(wb, `GS_Demand_Forecasting_${lastMonth}.xlsx`);
+}
+
+/* ---------------------------------------------------------------------------
+   Display helpers
+--------------------------------------------------------------------------- */
+const fmtAvg = (p) => p.has_curated_avg
+  ? p.avg_monthly_usage.toLocaleString(undefined, { maximumFractionDigits: 1 })
+  : 'N/A';
+const fmtMos = (p) => (p.months_of_supply === null || p.months_of_supply === undefined)
+  ? 'N/A'
+  : (Math.floor(p.months_of_supply * 10) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/* ---------------------------------------------------------------------------
+   File upload zone
+--------------------------------------------------------------------------- */
+function FileUpload({ label, description, onFilesSelect, selectedFiles, accept = '.xlsx,.csv', multiple = false }) {
+  const [isDragging, setIsDragging] = React.useState(false);
+  const inputId = `file-input-${label.replace(/\s+/g, '-')}`;
+
+  const handleDrop = (e) => {
+    e.preventDefault(); setIsDragging(false);
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length) onFilesSelect(multiple ? [...selectedFiles, ...files] : [files[0]]);
+  };
+  const handleChange = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length) onFilesSelect(multiple ? [...selectedFiles, ...files] : [files[0]]);
+  };
+  const removeFile = (idx) => {
+    const next = [...selectedFiles]; next.splice(idx, 1); onFilesSelect(next);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="text-sm font-semibold uppercase tracking-wider" style={{ color: GS_SLATE }}>{label}</label>
+      <div
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        onClick={() => document.getElementById(inputId)?.click()}
+        className="relative border-2 border-dashed rounded-2xl p-8 transition-all duration-200 flex flex-col items-center justify-center gap-3 cursor-pointer"
+        style={{
+          borderColor: isDragging ? GS_LIGHT_NAVY : selectedFiles.length ? '#34d399' : '#cbd5e1',
+          background: isDragging ? 'rgba(0,94,184,0.05)' : selectedFiles.length ? 'rgba(16,185,129,0.04)' : '#fff',
+        }}
+      >
+        <input id={inputId} type="file" className="hidden" accept={accept} multiple={multiple} onChange={handleChange} />
+        {selectedFiles.length > 0 ? (
+          <div className="flex flex-col items-center gap-3 w-full">
+            <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: 'rgba(16,185,129,0.12)' }}>
+              <FileCheck className="w-6 h-6" style={{ color: '#059669' }} />
+            </div>
+            <div className="flex flex-col gap-1 w-full max-w-xs">
+              {selectedFiles.map((file, idx) => (
+                <div key={idx} className="flex items-center justify-between bg-white px-3 py-1.5 rounded-lg border" style={{ borderColor: '#a7f3d0' }}>
+                  <span className="text-xs font-medium truncate max-w-[180px]" style={{ color: '#047857' }}>{file.name}</span>
+                  <button onClick={(e) => { e.stopPropagation(); removeFile(idx); }} className="text-slate-400 hover:text-red-500"><X className="w-4 h-4" /></button>
+                </div>
+              ))}
+            </div>
+            <button onClick={(e) => { e.stopPropagation(); onFilesSelect([]); }} className="text-xs text-slate-400 hover:text-red-500 underline">Clear All</button>
+          </div>
+        ) : (
+          <>
+            <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center"><Upload className="w-6 h-6 text-slate-400" /></div>
+            <div className="text-center">
+              <p className="text-sm font-medium text-slate-600">Click or drag to upload</p>
+              <p className="text-xs text-slate-400 mt-1">{description}</p>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Validation modal
+--------------------------------------------------------------------------- */
+function ValidationDisplay({ issues, onClose }) {
+  if (!issues.length) return null;
+  const icon = (t) => t === 'error' ? <AlertCircle className="w-5 h-5" style={{ color: '#dc2626' }} />
+    : t === 'warning' ? <AlertTriangle className="w-5 h-5" style={{ color: '#d97706' }} />
+    : <Info className="w-5 h-5" style={{ color: GS_LIGHT_NAVY }} />;
+  const bg = (t) => t === 'error' ? { background: '#fef2f2', borderColor: '#fecaca' }
+    : t === 'warning' ? { background: '#fffbeb', borderColor: '#fde68a' }
+    : { background: '#eff6ff', borderColor: '#bfdbfe' };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.5)' }}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col" style={{ maxHeight: '80vh' }}>
+        <div className="p-6 border-b flex items-center justify-between" style={{ background: '#f8fafc', borderColor: '#f1f5f9' }}>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: '#e2e8f0' }}><AlertTriangle className="w-6 h-6" style={{ color: GS_SLATE }} /></div>
+            <div>
+              <h2 className="text-xl font-semibold" style={{ color: GS_NAVY }}>Data Validation Report</h2>
+              <p className="text-sm text-slate-500">Review the findings from your file upload</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 hover:bg-slate-200 rounded-full"><X className="w-6 h-6 text-slate-400" /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+          {issues.map((issue, idx) => (
+            <div key={idx} className="p-4 rounded-xl border flex gap-4" style={bg(issue.type)}>
+              <div className="shrink-0 mt-0.5">{icon(issue.type)}</div>
+              <div>
+                <div className="text-xs font-bold uppercase tracking-wider opacity-60 mb-1">{issue.file}</div>
+                <div className="text-sm leading-relaxed" style={{ color: GS_SLATE }}>{issue.message}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="p-6 border-t flex justify-end" style={{ background: '#f8fafc', borderColor: '#f1f5f9' }}>
+          <button onClick={onClose} className="px-6 py-2 text-white rounded-lg font-medium" style={{ background: GS_NAVY }}>Continue to Dashboard</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Charts
+--------------------------------------------------------------------------- */
+function MonthlyTrendChart({ products, allMonths }) {
+  const data = allMonths.map(m => ({
+    month: m,
+    units: products.reduce((s, p) => s + (p.monthly_data[m] || 0), 0),
+    year: m.split('-')[0],
+  }));
+  const rolling = data.map((d, i) => i < 2 ? { ...d, rolling: d.units }
+    : { ...d, rolling: Math.round((data[i].units + data[i - 1].units + data[i - 2].units) / 3) });
+  return (
+    <div style={{ height: 350, width: '100%' }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={rolling}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
+          <XAxis dataKey="month" tick={{ fontSize: 10 }} interval={Math.ceil((allMonths.length || 12) / 12)} />
+          <YAxis tick={{ fontSize: 10 }} />
+          <Tooltip contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }} />
+          <Bar dataKey="units" name="Monthly Units">
+            {rolling.map((e, i) => <Cell key={i} fill={e.year === '2026' ? GS_GOLD : GS_NAVY} opacity={0.85} />)}
+          </Bar>
+          <Line type="monotone" dataKey="rolling" stroke="#FF6B6B" strokeWidth={2} dot={false} name="3-Mo Rolling Avg" />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function VelocityQuadrant({ products }) {
+  const data = products.filter(p => (p.has_curated_avg && p.avg_monthly_usage > 0) || p.min_qty_2026 > 0)
+    .map(p => ({ x: p.has_curated_avg ? p.avg_monthly_usage : 0, y: p.min_qty_2026, name: p.product_name }));
+  if (!data.length) return <Empty />;
+  const mx = [...data].sort((a, b) => a.x - b.x)[Math.floor(data.length / 2)].x;
+  const my = [...data].sort((a, b) => a.y - b.y)[Math.floor(data.length / 2)].y;
+  return (
+    <div style={{ height: 350, width: '100%' }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <ScatterChart margin={{ top: 20, right: 20, bottom: 20, left: 20 }}>
+          <CartesianGrid />
+          <XAxis type="number" dataKey="x" name="Avg Usage" label={{ value: 'Avg Monthly Usage', position: 'bottom' }} tick={{ fontSize: 10 }} />
+          <YAxis type="number" dataKey="y" name="Min Qty" label={{ value: 'Min Qty', angle: -90, position: 'left' }} tick={{ fontSize: 10 }} />
+          <ZAxis type="number" range={[60, 400]} />
+          <Tooltip cursor={{ strokeDasharray: '3 3' }} />
+          <Scatter name="Products" data={data}>
+            {data.map((e, i) => {
+              let c = '#94a3b8';
+              if (e.x > mx && e.y < my) c = '#ef4444';
+              if (e.x < mx && e.y > my) c = GS_GOLD;
+              if (e.x > mx && e.y > my) c = '#10b981';
+              return <Cell key={i} fill={c} />;
+            })}
+          </Scatter>
+        </ScatterChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function CategoryDonut({ products }) {
+  const map = {};
+  products.forEach(p => { const k = p.category || 'Uncategorized'; map[k] = (map[k] || 0) + p.total_qty; });
+  const data = Object.entries(map).map(([name, value]) => ({ name, value })).filter(d => d.value > 0)
+    .sort((a, b) => b.value - a.value).slice(0, 8);
+  if (!data.length) return <Empty />;
+  return (
+    <div style={{ height: 300, width: '100%' }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie data={data} innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+            {data.map((e, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+          </Pie>
+          <Tooltip />
+          <Legend layout="vertical" align="right" verticalAlign="middle" wrapperStyle={{ fontSize: 11 }} />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function IntraMonthRhythm({ products }) {
+  const dayMap = {};
+  for (let i = 1; i <= 31; i++) dayMap[i] = 0;
+  products.forEach(p => Object.entries(p.day_distribution).forEach(([d, c]) => { dayMap[Number(d)] += c; }));
+  const data = Object.entries(dayMap).map(([day, count]) => ({ day: Number(day), count }));
+  const hasData = data.some(d => d.count > 0);
+  if (!hasData) return <Empty label="No order-timing data (upload Propago exports to populate)." />;
+  return (
+    <div style={{ height: 250, width: '100%' }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} />
+          <XAxis dataKey="day" tick={{ fontSize: 10 }} />
+          <YAxis tick={{ fontSize: 10 }} />
+          <Tooltip />
+          <Bar dataKey="count" fill={GS_NAVY} radius={[4, 4, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function SeasonalHeatmap({ products, allMonths }) {
+  const years = Array.from(new Set(allMonths.map(m => m.split('-')[0]))).sort();
+  const months = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  if (!years.length) return <Empty />;
+  const grid = months.map((m, i) => {
+    const row = { month: monthNames[i] };
+    years.forEach(y => { row[y] = products.reduce((s, p) => s + (p.monthly_data[`${y}-${m}`] || 0), 0); });
+    return row;
+  });
+  const maxVal = Math.max(1, ...grid.flatMap(r => years.map(y => r[y] || 0)));
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-xs border-collapse">
+        <thead>
+          <tr>
+            <th className="p-2 text-left border" style={{ background: '#f8fafc', borderColor: '#e2e8f0' }}>Month</th>
+            {years.map(y => <th key={y} className="p-2 text-center border" style={{ background: '#f8fafc', borderColor: '#e2e8f0' }}>{y}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {grid.map((row, i) => (
+            <tr key={i}>
+              <td className="p-2 font-medium border" style={{ background: '#f8fafc', borderColor: '#e2e8f0' }}>{row.month}</td>
+              {years.map(y => {
+                const val = row[y] || 0;
+                const intensity = val / maxVal;
+                return (
+                  <td key={y} className="p-2 text-center border" style={{
+                    borderColor: '#e2e8f0',
+                    backgroundColor: val > 0 ? `rgba(0,45,114,${0.1 + intensity * 0.8})` : 'transparent',
+                    color: intensity > 0.5 ? '#fff' : 'inherit',
+                  }}>{val.toLocaleString()}</td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const Empty = ({ label = 'No data for current filters.' }) => (
+  <div className="h-[250px] w-full flex items-center justify-center text-sm text-slate-400 italic">{label}</div>
+);
+
+/* ---------------------------------------------------------------------------
+   Tables
+--------------------------------------------------------------------------- */
+function ProductTable({ products }) {
+  const [searchTerm, setSearchTerm] = React.useState('');
+  const [sortConfig, setSortConfig] = React.useState({ key: 'avg_monthly_usage', direction: 'desc' });
+
+  const filtered = products.filter(p =>
+    p.product_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (p.product_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (p.category || '').toLowerCase().includes(searchTerm.toLowerCase()));
+
+  const sortVal = (p, key) => {
+    if (key === 'avg_monthly_usage') return p.has_curated_avg ? p.avg_monthly_usage : -1;
+    const v = p[key];
+    return v === null || v === undefined ? -1 : v;
+  };
+  const sorted = [...filtered].sort((a, b) => {
+    const av = sortVal(a, sortConfig.key), bv = sortVal(b, sortConfig.key);
+    if (av < bv) return sortConfig.direction === 'asc' ? -1 : 1;
+    if (av > bv) return sortConfig.direction === 'asc' ? 1 : -1;
+    return 0;
+  });
+  const handleSort = (key) => setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === 'desc' ? 'asc' : 'desc' }));
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border overflow-hidden" style={{ borderColor: '#e2e8f0' }}>
+      <div className="p-4 border-b flex flex-col md:flex-row md:items-center justify-between gap-4" style={{ borderColor: '#f1f5f9' }}>
+        <h3 className="font-semibold flex items-center gap-2" style={{ color: GS_NAVY }}>
+          <Package className="w-5 h-5" style={{ color: GS_LIGHT_NAVY }} /> Product Inventory Intelligence
+        </h3>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input type="text" placeholder="Search by ID, Name or Category…" value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9 pr-4 py-2 bg-slate-50 border rounded-xl text-sm focus:outline-none w-full md:w-80" style={{ borderColor: '#e2e8f0' }} />
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm text-left">
+          <thead className="text-slate-500 font-medium uppercase tracking-wider text-[10px]" style={{ background: '#f8fafc' }}>
+            <tr>
+              <th className="px-6 py-4 cursor-pointer" onClick={() => handleSort('product_id')}>Product ID <ArrowUpDown className="inline w-3 h-3 ml-1" /></th>
+              <th className="px-6 py-4">Name & Category</th>
+              <th className="px-6 py-4 text-right cursor-pointer" onClick={() => handleSort('avg_monthly_usage')}>Avg Usage <ArrowUpDown className="inline w-3 h-3 ml-1" /></th>
+              <th className="px-6 py-4 text-right">Min Qty</th>
+              <th className="px-6 py-4 text-right">Mos. Supply</th>
+              <th className="px-6 py-4 text-center">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y" style={{ borderColor: '#f1f5f9' }}>
+            {sorted.map(p => {
+              const mos = p.months_of_supply;
+              let status = { icon: <CheckCircle className="w-4 h-4" style={{ color: '#10b981' }} />, label: 'Normal', color: '#047857', bg: 'rgba(16,185,129,0.08)' };
+              if (mos !== null && mos !== undefined && p.has_curated_avg && p.avg_monthly_usage > 0) {
+                if (mos < 1.5) status = { icon: <AlertTriangle className="w-4 h-4" style={{ color: '#ef4444' }} />, label: 'Stockout Risk', color: '#b91c1c', bg: 'rgba(239,68,68,0.08)' };
+                else if (mos > 6.0) status = { icon: <AlertTriangle className="w-4 h-4" style={{ color: GS_GOLD }} />, label: 'Overstocked', color: '#92742a', bg: 'rgba(212,175,55,0.12)' };
+              }
+              return (
+                <tr key={p.product_id} className="transition-colors hover:bg-slate-50">
+                  <td className="px-6 py-4 font-mono font-medium" style={{ color: GS_NAVY }}>{p.product_id}</td>
+                  <td className="px-6 py-4">
+                    <div className="flex flex-col">
+                      <span className="font-medium text-slate-700">{p.product_name}</span>
+                      <span className="text-xs text-slate-400 italic">{p.category}</span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 text-right font-semibold" style={{ color: p.has_curated_avg ? GS_LIGHT_NAVY : '#94a3b8' }}>{fmtAvg(p)}</td>
+                  <td className="px-6 py-4 text-right text-slate-600">{p.min_qty_2026 ? p.min_qty_2026.toLocaleString() : '—'}</td>
+                  <td className="px-6 py-4 text-right text-slate-600">{fmtMos(p)}</td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px] font-bold uppercase w-fit mx-auto" style={{ color: status.color, background: status.bg }}>
+                      {status.icon}{status.label}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ProductionOrderTable({ products }) {
+  const [searchTerm, setSearchTerm] = React.useState('');
+  const [sortConfig, setSortConfig] = React.useState({ key: 'suggested_order_qty', direction: 'desc' });
+
+  const actionable = products.filter(p => p.is_active === true && p.is_offered === true && (p.suggested_order_qty || 0) > 0);
+  const filtered = actionable.filter(p =>
+    p.product_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (p.product_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (p.category || '').toLowerCase().includes(searchTerm.toLowerCase()));
+  const sorted = [...filtered].sort((a, b) => {
+    const av = a[sortConfig.key] ?? 0, bv = b[sortConfig.key] ?? 0;
+    if (av < bv) return sortConfig.direction === 'asc' ? -1 : 1;
+    if (av > bv) return sortConfig.direction === 'asc' ? 1 : -1;
+    return 0;
+  });
+  const handleSort = (key) => setSortConfig(prev => ({ key, direction: prev.key === key && prev.direction === 'desc' ? 'asc' : 'desc' }));
+
+  return (
+    <div className="bg-white rounded-2xl shadow-sm border overflow-hidden" style={{ borderColor: '#e2e8f0' }}>
+      <div className="p-6 border-b flex flex-col md:flex-row md:items-center justify-between gap-4" style={{ borderColor: '#f1f5f9', background: 'rgba(0,94,184,0.04)' }}>
+        <div>
+          <h3 className="font-bold flex items-center gap-2 text-lg" style={{ color: GS_NAVY }}>
+            <Package className="w-6 h-6" style={{ color: GS_LIGHT_NAVY }} /> Suggested Production Orders
+          </h3>
+          <p className="text-xs text-slate-500 mt-1">Active products where (Min Target − Available − Inbound) &gt; 0</p>
+        </div>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <input type="text" placeholder="Search SKUs or names…" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9 pr-4 py-2 bg-white border rounded-xl text-sm focus:outline-none w-full md:w-80 shadow-sm" style={{ borderColor: '#e2e8f0' }} />
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm text-left">
+          <thead className="text-slate-500 font-bold uppercase tracking-wider text-[10px] border-b" style={{ background: '#f8fafc', borderColor: '#e2e8f0' }}>
+            <tr>
+              <th className="px-6 py-4 cursor-pointer" onClick={() => handleSort('product_id')}>SKU <ArrowUpDown className="inline w-3 h-3 ml-1" /></th>
+              <th className="px-6 py-4">Product Details</th>
+              <th className="px-6 py-4 text-right cursor-pointer" onClick={() => handleSort('qty_available')}>Available <ArrowUpDown className="inline w-3 h-3 ml-1" /></th>
+              <th className="px-6 py-4 text-right cursor-pointer" onClick={() => handleSort('inbound_qty')}>Inbound <ArrowUpDown className="inline w-3 h-3 ml-1" /></th>
+              <th className="px-6 py-4 text-right">Target Min</th>
+              <th className="px-6 py-4 text-right cursor-pointer" style={{ background: 'rgba(0,94,184,0.06)' }} onClick={() => handleSort('suggested_order_qty')}>Suggested Order <ArrowUpDown className="inline w-3 h-3 ml-1" /></th>
+              <th className="px-6 py-4 text-right">Avg Usage</th>
+              <th className="px-6 py-4 text-right">Mos. Supply</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y" style={{ borderColor: '#f1f5f9' }}>
+            {sorted.length === 0 ? (
+              <tr><td colSpan={8} className="px-6 py-12 text-center text-slate-400 italic">No production orders suggested for current filters.</td></tr>
+            ) : sorted.map(p => {
+              const target = p.min_qty_2026 > 0 ? p.min_qty_2026 : (p.qty_minimum_warehouse || 0);
+              const lowSupply = p.months_of_supply !== null && p.months_of_supply !== undefined && p.months_of_supply < 1.5 && p.has_curated_avg && p.avg_monthly_usage > 0;
+              return (
+                <tr key={p.product_id} className="transition-colors hover:bg-slate-50">
+                  <td className="px-6 py-4 font-mono font-bold" style={{ color: GS_NAVY }}>{p.product_id}</td>
+                  <td className="px-6 py-4">
+                    <div className="flex flex-col">
+                      <span className="font-medium text-slate-700 line-clamp-1">{p.product_name}</span>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="text-[10px] text-slate-400 uppercase font-bold">{p.category}</span>
+                        {!p.has_curated_avg && (
+                          <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded font-bold" style={{ color: '#92742a', background: 'rgba(212,175,55,0.15)' }}>
+                            <AlertCircle className="w-3 h-3" /> NO CURATED AVG
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 text-right font-medium text-slate-600">{(p.qty_available || 0).toLocaleString()}</td>
+                  <td className="px-6 py-4 text-right font-medium text-slate-400">{(p.inbound_qty || 0).toLocaleString()}</td>
+                  <td className="px-6 py-4 text-right text-slate-500 italic">{target.toLocaleString()}</td>
+                  <td className="px-6 py-4 text-right" style={{ background: 'rgba(0,94,184,0.03)' }}>
+                    <span className="text-lg font-black" style={{ color: GS_NAVY }}>{(p.suggested_order_qty || 0).toLocaleString()}</span>
+                  </td>
+                  <td className="px-6 py-4 text-right text-slate-500">{fmtAvg(p)}</td>
+                  <td className="px-6 py-4 text-right">
+                    <div className="font-bold text-xs" style={{ color: lowSupply ? '#e11d48' : '#94a3b8' }}>{fmtMos(p)}{(p.months_of_supply !== null && p.months_of_supply !== undefined) ? ' mo' : ''}</div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="p-4 border-t flex items-center gap-2 text-xs text-slate-500" style={{ background: '#f8fafc', borderColor: '#f1f5f9' }}>
+        <Info className="w-4 h-4" style={{ color: GS_LIGHT_NAVY }} />
+        <span>Suggested Order = Target Min − Available − Inbound. Target Min prioritizes Min Qty 2026 over the warehouse fallback. Avg usage is the curated value only; N/A when none is provided.</span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   KPI + chart containers
+--------------------------------------------------------------------------- */
+function KPICard({ icon, label, value, subValue }) {
+  return (
+    <div className="bg-white p-6 rounded-2xl border shadow-sm transition-shadow hover:shadow-md" style={{ borderColor: '#e2e8f0' }}>
+      <div className="flex items-center gap-3 mb-4">
+        <div className="p-2 rounded-lg" style={{ background: '#f8fafc' }}>{icon}</div>
+        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">{label}</span>
+      </div>
+      <div className="flex flex-col">
+        <span className="text-3xl font-bold" style={{ color: GS_NAVY }}>{value}</span>
+        <span className="text-xs text-slate-400 mt-1">{subValue}</span>
+      </div>
+    </div>
+  );
+}
+
+function ChartContainer({ title, subtitle, children, className }) {
+  return (
+    <div className={cn('bg-white p-6 rounded-2xl border shadow-sm', className)} style={{ borderColor: '#e2e8f0' }}>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h3 className="font-bold" style={{ color: GS_NAVY }}>{title}</h3>
+          <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>
+        </div>
+        <Info className="w-4 h-4 text-slate-300" />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   App
+--------------------------------------------------------------------------- */
+function App() {
+  const [baselineFile, setBaselineFile] = React.useState(null);
+  const [propagoFiles, setPropagoFiles] = React.useState([]);
+  const [warehouseFile, setWarehouseFile] = React.useState(null);
+  const [isProcessing, setIsProcessing] = React.useState(false);
+  const [data, setData] = React.useState(null);
+  const [showValidation, setShowValidation] = React.useState(false);
+  const [pendingData, setPendingData] = React.useState(null);
+  const [track, setTrack] = React.useState('non-stationery');
+  const [view, setView] = React.useState('production');
+
+  const handleGenerate = async () => {
+    if (!baselineFile) return;
+    setIsProcessing(true);
+    try {
+      const result = await processFiles(baselineFile, propagoFiles, warehouseFile);
+      if (result.products.length === 0) { alert('No products found in the uploaded files. Please check the file content.'); return; }
+      if (result.validationIssues.some(i => i.type !== 'info')) { setPendingData(result); setShowValidation(true); }
+      else setData(result);
+    } catch (err) {
+      console.error(err);
+      alert('Error processing files: ' + (err instanceof Error ? err.message : 'Unknown error'));
+    } finally { setIsProcessing(false); }
+  };
+
+  const handleValidationClose = () => { if (pendingData) { setData(pendingData); setPendingData(null); } setShowValidation(false); };
+
+  const filteredProducts = (data?.products || []).filter(p => track === 'stationery' ? p.is_stationery : !p.is_stationery);
+
+  const kpis = React.useMemo(() => {
+    if (!data) return null;
+    return {
+      totalSkus: filteredProducts.length,
+      monthsHistory: data.allMonths.length,
+      totalAvgDemand: filteredProducts.reduce((s, p) => s + (p.has_curated_avg ? p.avg_monthly_usage : 0), 0),
+      totalUnits: filteredProducts.reduce((s, p) => s + p.total_qty, 0),
+    };
+  }, [data, filteredProducts]);
+
+  const fontStack = '"Inter","Helvetica Neue",system-ui,sans-serif';
+
+  if (!data) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#F8FAFC', fontFamily: fontStack }}>
+        <div style={{ maxWidth: 960, margin: '0 auto', padding: '48px 24px' }}>
+          <header className="mb-12">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-lg" style={{ background: GS_NAVY }}>
+                <LayoutDashboard className="text-white w-6 h-6" />
+              </div>
+              <h1 className="text-2xl font-bold tracking-tight" style={{ color: GS_NAVY }}>GS Demand Forecasting</h1>
+            </div>
+            <p className="text-slate-500 max-w-2xl">
+              Upload the historical baseline and (optionally) Propago exports and the warehouse report to generate
+              demand intelligence, suggested production orders, and the formatted Excel export.
+            </p>
+          </header>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            <FileUpload label="Historical Baseline" description="Avg Monthly Usage workbook (.xlsx) — required"
+              selectedFiles={baselineFile ? [baselineFile] : []} onFilesSelect={(f) => setBaselineFile(f[0] || null)} />
+            <FileUpload label="Propago Exports" description="One or more order-line exports" multiple
+              selectedFiles={propagoFiles} onFilesSelect={setPropagoFiles} />
+            <FileUpload label="Warehouse Report" description="Current inventory report"
+              selectedFiles={warehouseFile ? [warehouseFile] : []} onFilesSelect={(f) => setWarehouseFile(f[0] || null)} />
+          </div>
+
+          <div className="rounded-2xl p-6 flex items-start gap-4 mb-8 border" style={{ background: 'rgba(0,94,184,0.05)', borderColor: 'rgba(0,94,184,0.15)' }}>
+            <ShieldCheck className="w-6 h-6 shrink-0 mt-0.5" style={{ color: GS_LIGHT_NAVY }} />
+            <div>
+              <h3 className="font-semibold" style={{ color: GS_NAVY }}>Privacy &amp; Security Notice</h3>
+              <p className="text-sm mt-1" style={{ color: GS_LIGHT_NAVY }}>
+                All computation happens in your browser. No data is sent to any server or external service.
+                Closing this tab clears all session data permanently.
+              </p>
+            </div>
+          </div>
+
+          <button onClick={handleGenerate} disabled={!baselineFile || isProcessing}
+            className="w-full py-4 rounded-2xl font-bold text-white transition-all flex items-center justify-center gap-2 shadow-xl"
+            style={{ background: !baselineFile || isProcessing ? '#cbd5e1' : GS_NAVY, cursor: !baselineFile || isProcessing ? 'not-allowed' : 'pointer' }}>
+            {isProcessing ? <Activity className="w-5 h-5 animate-spin" /> : <>Analyze Data <ChevronRight className="w-5 h-5" /></>}
+          </button>
+
+          <footer className="mt-10 text-center">
+            <p className="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Session data only · Nothing stored · Close tab to clear</p>
+          </footer>
+        </div>
+        {showValidation && pendingData && <ValidationDisplay issues={pendingData.validationIssues} onClose={handleValidationClose} />}
+      </div>
+    );
+  }
+
+  const pill = (active) => ({
+    background: active ? '#fff' : 'transparent',
+    color: active ? GS_LIGHT_NAVY : '#64748b',
+    boxShadow: active ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+  });
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#F8FAFC', fontFamily: fontStack, paddingBottom: 80 }}>
+      <nav className="sticky top-0 z-40 border-b px-6 py-4 flex items-center justify-between flex-wrap gap-3"
+        style={{ background: 'rgba(255,255,255,0.85)', backdropFilter: 'blur(8px)', borderColor: '#e2e8f0' }}>
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: GS_NAVY }}><LayoutDashboard className="text-white w-5 h-5" /></div>
+          <span className="font-bold hidden md:inline" style={{ color: GS_NAVY }}>GS Demand Forecasting</span>
+        </div>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex p-1 rounded-xl" style={{ background: '#f1f5f9' }}>
+            <button onClick={() => setView('production')} className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all" style={pill(view === 'production')}><ShoppingCart className="w-3.5 h-3.5" />Production Orders</button>
+            <button onClick={() => setView('demand')} className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-bold transition-all" style={pill(view === 'demand')}><BarChart3 className="w-3.5 h-3.5" />Demand Intelligence</button>
+          </div>
+          <div className="flex p-1 rounded-xl" style={{ background: '#f1f5f9' }}>
+            <button onClick={() => setTrack('non-stationery')} className="px-4 py-1.5 rounded-lg text-xs font-bold transition-all" style={pill(track === 'non-stationery')}>Non-Stationery</button>
+            <button onClick={() => setTrack('stationery')} className="px-4 py-1.5 rounded-lg text-xs font-bold transition-all" style={pill(track === 'stationery')}>Stationery</button>
+          </div>
+          <button onClick={() => exportToExcel(data, track === 'stationery')} className="flex items-center gap-2 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-lg" style={{ background: '#059669' }}>
+            <Download className="w-4 h-4" />Export Excel
+          </button>
+        </div>
+      </nav>
+
+      <main style={{ maxWidth: 1600, margin: '0 auto', padding: 24 }} className="space-y-6">
+        {view === 'production' ? (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <KPICard icon={<ShoppingCart className="w-5 h-5" style={{ color: GS_LIGHT_NAVY }} />} label="Items to Order"
+                value={filteredProducts.filter(p => p.is_active && p.is_offered && (p.suggested_order_qty || 0) > 0).length} subValue="Suggested production requests" />
+              <KPICard icon={<Package className="w-5 h-5" style={{ color: '#059669' }} />} label="Total Units Needed"
+                value={filteredProducts.reduce((s, p) => s + (p.is_active && p.is_offered ? (p.suggested_order_qty || 0) : 0), 0).toLocaleString()} subValue="Sum of suggested quantities" />
+              <KPICard icon={<AlertCircle className="w-5 h-5" style={{ color: GS_GOLD }} />} label="Stockout-Risk SKUs"
+                value={filteredProducts.filter(p => p.months_of_supply !== null && p.months_of_supply !== undefined && p.has_curated_avg && p.avg_monthly_usage > 0 && p.months_of_supply < 1.5).length} subValue="Less than 1.5 months of supply" />
+              <KPICard icon={<Activity className="w-5 h-5" style={{ color: '#e11d48' }} />} label="Inactive / Not Offered"
+                value={filteredProducts.filter(p => p.in_warehouse && (!p.is_active || !p.is_offered)).length} subValue="Excluded from order suggestions" />
+            </div>
+            <ProductionOrderTable products={filteredProducts} />
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <KPICard icon={<Package className="w-5 h-5" style={{ color: GS_LIGHT_NAVY }} />} label="Total SKUs Tracked" value={kpis?.totalSkus || 0} subValue="Unique products in track" />
+              <KPICard icon={<Calendar className="w-5 h-5" style={{ color: '#059669' }} />} label="Months of History" value={kpis?.monthsHistory || 0} subValue={`Thru ${data.allMonths[data.allMonths.length - 1] || '—'}`} />
+              <KPICard icon={<TrendingUp className="w-5 h-5" style={{ color: GS_GOLD }} />} label="Sum of Curated Avg" value={kpis?.totalAvgDemand.toLocaleString(undefined, { maximumFractionDigits: 1 }) || 0} subValue="Curated monthly usage total" />
+              <KPICard icon={<Activity className="w-5 h-5" style={{ color: '#e11d48' }} />} label="Total Units (history)" value={kpis?.totalUnits.toLocaleString() || 0} subValue="Across available history" />
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <ChartContainer title="Monthly Demand Trend" subtitle="Total units over time with 3-mo rolling average" className="lg:col-span-2">
+                <MonthlyTrendChart products={filteredProducts} allMonths={data.allMonths} />
+              </ChartContainer>
+              <ChartContainer title="Category Breakdown" subtitle="Demand distribution by commodity group">
+                <CategoryDonut products={filteredProducts} />
+              </ChartContainer>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <ChartContainer title="Seasonal Pattern Heatmap" subtitle="Demand intensity by month and year">
+                <SeasonalHeatmap products={filteredProducts} allMonths={data.allMonths} />
+              </ChartContainer>
+              <div className="grid grid-cols-1 gap-6">
+                <ChartContainer title="Inventory Velocity Quadrant" subtitle="Curated usage vs. Min Qty">
+                  <VelocityQuadrant products={filteredProducts} />
+                </ChartContainer>
+                <ChartContainer title="Intra-Month Ordering Rhythm" subtitle="When in the month orders are placed">
+                  <IntraMonthRhythm products={filteredProducts} />
+                </ChartContainer>
+              </div>
+            </div>
+            <ProductTable products={filteredProducts} />
+          </>
+        )}
+      </main>
+
+      <footer className="mt-12 pb-8 text-center">
+        <div className="flex items-center justify-center gap-2 text-slate-400 mb-2">
+          <ShieldCheck className="w-4 h-4" />
+          <span className="text-[10px] uppercase tracking-widest font-bold">Session data only · Nothing stored</span>
+        </div>
+        <p className="text-xs text-slate-300">Goldman Sachs Demand Forecasting Dashboard · DG3 North America</p>
+      </footer>
+
+      {showValidation && pendingData && <ValidationDisplay issues={pendingData.validationIssues} onClose={handleValidationClose} />}
+    </div>
+  );
+}
+
+
+ReactDOM.render(React.createElement(App), document.getElementById('root'));
+
+</script>
+</body>
+</html>
